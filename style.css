@@ -692,3 +692,119 @@ footer {
         font-size: 50px;
     }
 }
+
+/* CAMPUSCONNECT LOGIN PAGE */
+
+[hidden] {
+    display: none !important;
+}
+
+#auth-screen {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 25px;
+    background:
+        radial-gradient(circle at 15% 15%, rgba(139,92,246,0.16), transparent 35%),
+        radial-gradient(circle at 85% 85%, rgba(56,189,248,0.12), transparent 35%),
+        var(--bg);
+}
+
+.auth-card {
+    width: 100%;
+    max-width: 440px;
+    padding: 42px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+}
+
+.auth-tagline {
+    margin-top: 25px;
+    color: var(--accent-blue);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 2px;
+}
+
+.auth-card h1 {
+    margin: 15px 0 10px;
+    font-size: 35px;
+    letter-spacing: -1px;
+}
+
+.auth-description {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.7;
+    margin-bottom: 28px;
+}
+
+.auth-card label {
+    display: block;
+    margin: 17px 0 8px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.auth-card input {
+    width: 100%;
+    padding: 14px;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    outline: none;
+}
+
+.auth-card input:focus {
+    border-color: var(--accent);
+}
+
+#auth-submit {
+    width: 100%;
+    margin-top: 25px;
+    padding: 14px;
+    border: none;
+    border-radius: 8px;
+    color: white;
+    font-weight: 750;
+    background: linear-gradient(120deg, var(--accent), #6250DB);
+}
+
+#auth-submit:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+#auth-message {
+    min-height: 20px;
+    margin-top: 16px;
+    color: var(--accent-blue);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.auth-switch {
+    margin-top: 22px;
+    color: var(--muted);
+    font-size: 12px;
+    text-align: center;
+}
+
+#auth-toggle {
+    margin-left: 5px;
+    border: none;
+    background: transparent;
+    color: #BCA5FF;
+    font-weight: 750;
+}
+
+@media (max-width: 500px) {
+    .auth-card {
+        padding: 28px 22px;
+    }
+}
