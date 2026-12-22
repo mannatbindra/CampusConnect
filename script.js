@@ -1,39 +1,26 @@
 
 // ==========================================
-// CAMPUSCONNECT - SUPABASE CONFIGURATION
+// CAMPUSCONNECT - DASHBOARD
+// Microsoft authentication pending IT approval
 // ==========================================
 
-const SUPABASE_URL = "https://lmiyxcsnqoqrerxxwhyk.supabase.co";
-const SUPABASE_KEY = "sb_publishable_fLGHbSzKAal1rZlGR5SMYg_JazMsTrZ";
-
-const supabaseClient = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_KEY
-);
-
 // ==========================================
-// AUTHENTICATION ELEMENTS
+// PAGE ELEMENTS
 // ==========================================
 
 const authScreen = document.getElementById("auth-screen");
 const dashboard = document.getElementById("dashboard-shell");
-const authForm = document.getElementById("auth-form");
-const authName = document.getElementById("auth-name");
-const authEmail = document.getElementById("auth-email");
-const authPassword = document.getElementById("auth-password");
-const authHeading = document.getElementById("auth-heading");
-const authDescription = document.getElementById("auth-description");
-const authSubmit = document.getElementById("auth-submit");
-const authMessage = document.getElementById("auth-message");
-const authToggle = document.getElementById("auth-toggle");
-const authSwitchText = document.getElementById("auth-switch-text");
-const nameLabel = document.getElementById("name-label");
 
-let isSignup = false;
+const list = document.getElementById("opportunity-list");
+const search = document.getElementById("search");
+const filters = document.querySelectorAll(".filter");
+
 let currentUser = null;
+let selectedCategory = "All";
+let savedItems = [];
 
 // ==========================================
-// OPPORTUNITIES
+// SAMPLE OPPORTUNITIES
 // ==========================================
 
 const opportunities = [
@@ -67,148 +54,45 @@ const opportunities = [
     }
 ];
 
-const list = document.getElementById("opportunity-list");
-const search = document.getElementById("search");
-const filters = document.querySelectorAll(".filter");
-
-let selectedCategory = "All";
-let savedItems = [];
-
 // ==========================================
-// DATE HELPERS
+// MICROSOFT SIGN-IN
 // ==========================================
 
-function getDeadline(item) {
-    return new Date(item.deadlineDate + "T23:59:59");
+// Actual Microsoft authentication will be added
+// after receiving the university's app registration approval.
+
+function connectOutlook() {
+    const message = document.getElementById("auth-message");
+
+    message.textContent =
+        "Microsoft sign-in will be available after university app registration approval.";
 }
 
-function getActiveOpportunities() {
-    const now = new Date();
+document.getElementById("connect-outlook")
+    .addEventListener("click", connectOutlook);
 
-    return opportunities.filter(item =>
-        getDeadline(item) >= now
-    );
+// ==========================================
+// INITIAL PAGE STATE
+// ==========================================
+
+function initialisePage() {
+    dashboard.hidden = true;
+    authScreen.hidden = false;
 }
 
-// ==========================================
-// LOGIN / SIGNUP SWITCH
-// ==========================================
-
-authToggle.addEventListener("click", () => {
-    isSignup = !isSignup;
-
-    authName.hidden = !isSignup;
-    nameLabel.hidden = !isSignup;
-
-    authHeading.textContent = isSignup
-        ? "Create your account."
-        : "Welcome back.";
-
-    authDescription.textContent = isSignup
-        ? "Join CampusConnect with your verified Plaksha email."
-        : "Sign in with your Plaksha email to access your dashboard.";
-
-    authSubmit.textContent = isSignup
-        ? "Create account"
-        : "Sign in";
-
-    authSwitchText.textContent = isSignup
-        ? "Already have an account?"
-        : "New to CampusConnect?";
-
-    authToggle.textContent = isSignup
-        ? "Sign in"
-        : "Create account";
-
-    authMessage.textContent = "";
-    authForm.reset();
-});
+initialisePage();
 
 // ==========================================
-// SIGN UP AND SIGN IN
+// SHOW DASHBOARD AFTER AUTHENTICATION
 // ==========================================
 
-authForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-
-    const email = authEmail.value.trim().toLowerCase();
-    const password = authPassword.value;
-    const name = authName.value.trim();
-
-    if (!/^[^@\s]+@plaksha\.edu\.in$/.test(email)) {
-        authMessage.textContent =
-            "Please use a valid @plaksha.edu.in email address.";
-        return;
-    }
-
-    if (password.length < 8) {
-        authMessage.textContent =
-            "Your password must have at least 8 characters.";
-        return;
-    }
-
-    if (isSignup && !name) {
-        authMessage.textContent = "Please enter your full name.";
-        return;
-    }
-
-    authSubmit.disabled = true;
-    authMessage.textContent = "Please wait...";
-
-    try {
-        if (isSignup) {
-            const { data, error } =
-                await supabaseClient.auth.signUp({
-                    email,
-                    password,
-                    options: {
-                        data: {
-                            full_name: name
-                        },
-                        emailRedirectTo:
-                            window.location.origin +
-                            window.location.pathname
-                    }
-                });
-
-            if (error) throw error;
-
-            if (data.session) {
-                authMessage.textContent =
-                    "Account created successfully!";
-            } else {
-                authMessage.textContent =
-                    "Account created! Check your Plaksha inbox for verification, then sign in.";
-            }
-        } else {
-            const { error } =
-                await supabaseClient.auth.signInWithPassword({
-                    email,
-                    password
-                });
-
-            if (error) throw error;
-        }
-    } catch (error) {
-        authMessage.textContent = error.message;
-    } finally {
-        authSubmit.disabled = false;
-    }
-});
-
-// ==========================================
-// SHOW STUDENT DASHBOARD
-// ==========================================
-
-async function showDashboard(user) {
+function showDashboard(user) {
     currentUser = user;
 
     authScreen.hidden = true;
     dashboard.hidden = false;
 
-    const name =
-        user.user_metadata?.full_name ||
-        user.email.split("@")[0];
+    const name = user.name || user.email.split("@")[0];
 
     const now = new Date();
     const hour = now.getHours();
@@ -235,18 +119,11 @@ async function showDashboard(user) {
     const visitKey = `campusLastVisit_${user.id}`;
     const previousVisit = localStorage.getItem(visitKey);
 
-    const lastVisitElement =
-        document.getElementById("last-visit");
-
-    lastVisitElement.textContent = previousVisit
-        ? "Last visit: " +
-          new Date(previousVisit).toLocaleString("en-IN", {
-              day: "numeric",
-              month: "short",
-              hour: "numeric",
-              minute: "2-digit"
-          })
-        : "First visit!";
+    document.getElementById("last-visit").textContent =
+        previousVisit
+            ? "Last visit: " +
+              new Date(previousVisit).toLocaleString("en-IN")
+            : "First visit!";
 
     localStorage.setItem(visitKey, now.toISOString());
 
@@ -260,43 +137,19 @@ async function showDashboard(user) {
 }
 
 // ==========================================
-// CHECK EXISTING LOGIN SESSION
+// DEADLINE MANAGEMENT
 // ==========================================
 
-async function initialiseAuth() {
-    const { data, error } =
-        await supabaseClient.auth.getSession();
+function getActiveOpportunities() {
+    const now = new Date();
 
-    if (error) {
-        authMessage.textContent = error.message;
-        return;
-    }
-
-    if (data.session) {
-        await showDashboard(data.session.user);
-    } else {
-        dashboard.hidden = true;
-        authScreen.hidden = false;
-    }
+    return opportunities.filter(item =>
+        new Date(item.deadlineDate + "T23:59:59") >= now
+    );
 }
 
-supabaseClient.auth.onAuthStateChange((event, session) => {
-    if (event === "SIGNED_IN" && session) {
-        showDashboard(session.user);
-    }
-
-    if (event === "SIGNED_OUT") {
-        currentUser = null;
-        savedItems = [];
-        dashboard.hidden = true;
-        authScreen.hidden = false;
-    }
-});
-
-initialiseAuth();
-
 // ==========================================
-// SAVE OPPORTUNITIES PER STUDENT
+// SAVE OPPORTUNITIES
 // ==========================================
 
 function saveCurrentItems() {
@@ -309,7 +162,7 @@ function saveCurrentItems() {
 }
 
 // ==========================================
-// DISPLAY ACTIVE OPPORTUNITIES
+// DISPLAY OPPORTUNITIES
 // ==========================================
 
 function displayOpportunities() {
@@ -400,12 +253,12 @@ function displaySaved() {
 // ==========================================
 
 function updateStats() {
-    const activeOpportunities = getActiveOpportunities();
+    const active = getActiveOpportunities();
 
     document.getElementById("total-count").textContent =
-        String(activeOpportunities.length).padStart(2, "0");
+        String(active.length).padStart(2, "0");
 
-    const activeSaved = activeOpportunities.filter(item =>
+    const activeSaved = active.filter(item =>
         savedItems.includes(item.title)
     );
 
@@ -414,9 +267,10 @@ function updateStats() {
 
     const now = new Date();
 
-    const closingSoon = activeOpportunities.filter(item => {
+    const closingSoon = active.filter(item => {
         const daysLeft =
-            (getDeadline(item) - now) / (1000 * 60 * 60 * 24);
+            (new Date(item.deadlineDate + "T23:59:59") - now) /
+            (1000 * 60 * 60 * 24);
 
         return daysLeft >= 0 && daysLeft <= 7;
     });
@@ -426,7 +280,7 @@ function updateStats() {
 }
 
 // ==========================================
-// FILTERS AND SEARCH
+// FILTERS
 // ==========================================
 
 filters.forEach(button => {
@@ -442,20 +296,15 @@ filters.forEach(button => {
     });
 });
 
+// ==========================================
+// SEARCH
+// ==========================================
+
 search.addEventListener("input", displayOpportunities);
 
 // ==========================================
-// OUTLOOK CONNECTION - PENDING APPROVAL
+// OUTLOOK DASHBOARD CARD
 // ==========================================
-
-function connectOutlook() {
-    alert(
-        "Microsoft Outlook integration is awaiting app registration and university approval."
-    );
-}
-
-document.getElementById("connect-outlook")
-    .addEventListener("click", connectOutlook);
 
 document.getElementById("outlook-card")
     .addEventListener("click", connectOutlook);
@@ -464,10 +313,10 @@ document.getElementById("outlook-card")
 // SIGN OUT
 // ==========================================
 
-document.getElementById("signout").addEventListener("click", async () => {
-    const { error } = await supabaseClient.auth.signOut();
+document.getElementById("signout").addEventListener("click", () => {
+    currentUser = null;
+    savedItems = [];
 
-    if (error) {
-        alert(error.message);
-    }
+    dashboard.hidden = true;
+    authScreen.hidden = false;
 });
