@@ -3,7 +3,7 @@
 // CAMPUSCONNECT - SUPABASE CONFIGURATION
 // ==========================================
 
-const SUPABASE_URL = "https://lmiyxcsnqoqrerxxwhyk.supabase.co/rest/v1/";
+const SUPABASE_URL = "https://lmiyxcsnqoqrerxxwhyk.supabase.co";
 const SUPABASE_KEY = "sb_publishable_fLGHbSzKAal1rZlGR5SMYg_JazMsTrZ";
 
 const supabaseClient = window.supabase.createClient(
@@ -41,25 +41,29 @@ const opportunities = [
         title: "Young School Programme",
         category: "Workshop",
         description: "Explore learning opportunities and interact with students and mentors.",
-        deadline: "22 December 2026"
+        deadline: "22 December 2026",
+        deadlineDate: "2026-12-22"
     },
     {
         title: "Inter-University Hackathon",
         category: "Competition",
         description: "Collaborate with a team and develop an innovative solution.",
-        deadline: "28 December 2026"
+        deadline: "28 December 2026",
+        deadlineDate: "2026-12-28"
     },
     {
         title: "Spotlight Club Recruitment",
         category: "Club",
         description: "Discover theatre, acting and performance opportunities.",
-        deadline: "30 December 2026"
+        deadline: "30 December 2026",
+        deadlineDate: "2026-12-30"
     },
     {
         title: "AI and Technology Workshop",
         category: "Workshop",
         description: "Learn about new developments in artificial intelligence.",
-        deadline: "25 December 2026"
+        deadline: "25 December 2026",
+        deadlineDate: "2026-12-25"
     }
 ];
 
@@ -71,7 +75,23 @@ let selectedCategory = "All";
 let savedItems = [];
 
 // ==========================================
-// SWITCH BETWEEN LOGIN AND SIGNUP
+// DATE HELPERS
+// ==========================================
+
+function getDeadline(item) {
+    return new Date(item.deadlineDate + "T23:59:59");
+}
+
+function getActiveOpportunities() {
+    const now = new Date();
+
+    return opportunities.filter(item =>
+        getDeadline(item) >= now
+    );
+}
+
+// ==========================================
+// LOGIN / SIGNUP SWITCH
 // ==========================================
 
 authToggle.addEventListener("click", () => {
@@ -139,8 +159,8 @@ authForm.addEventListener("submit", async (event) => {
         if (isSignup) {
             const { data, error } =
                 await supabaseClient.auth.signUp({
-                    email: email,
-                    password: password,
+                    email,
+                    password,
                     options: {
                         data: {
                             full_name: name
@@ -158,13 +178,13 @@ authForm.addEventListener("submit", async (event) => {
                     "Account created successfully!";
             } else {
                 authMessage.textContent =
-                    "Account created! Check your Plaksha inbox for the verification email, then sign in.";
+                    "Account created! Check your Plaksha inbox for verification, then sign in.";
             }
         } else {
             const { error } =
                 await supabaseClient.auth.signInWithPassword({
-                    email: email,
-                    password: password
+                    email,
+                    password
                 });
 
             if (error) throw error;
@@ -214,20 +234,19 @@ async function showDashboard(user) {
 
     const visitKey = `campusLastVisit_${user.id}`;
     const previousVisit = localStorage.getItem(visitKey);
-    const lastVisitElement = document.getElementById("last-visit");
 
-    if (previousVisit) {
-        lastVisitElement.textContent =
-            "Last visit: " +
-            new Date(previousVisit).toLocaleString("en-IN", {
-                day: "numeric",
-                month: "short",
-                hour: "numeric",
-                minute: "2-digit"
-            });
-    } else {
-        lastVisitElement.textContent = "First visit!";
-    }
+    const lastVisitElement =
+        document.getElementById("last-visit");
+
+    lastVisitElement.textContent = previousVisit
+        ? "Last visit: " +
+          new Date(previousVisit).toLocaleString("en-IN", {
+              day: "numeric",
+              month: "short",
+              hour: "numeric",
+              minute: "2-digit"
+          })
+        : "First visit!";
 
     localStorage.setItem(visitKey, now.toISOString());
 
@@ -262,10 +281,13 @@ async function initialiseAuth() {
 }
 
 supabaseClient.auth.onAuthStateChange((event, session) => {
-    if (session) {
+    if (event === "SIGNED_IN" && session) {
         showDashboard(session.user);
-    } else {
+    }
+
+    if (event === "SIGNED_OUT") {
         currentUser = null;
+        savedItems = [];
         dashboard.hidden = true;
         authScreen.hidden = false;
     }
@@ -287,7 +309,7 @@ function saveCurrentItems() {
 }
 
 // ==========================================
-// DISPLAY OPPORTUNITIES
+// DISPLAY ACTIVE OPPORTUNITIES
 // ==========================================
 
 function displayOpportunities() {
@@ -295,7 +317,7 @@ function displayOpportunities() {
 
     const searchText = search.value.toLowerCase();
 
-    const filtered = opportunities.filter(item => {
+    const filtered = getActiveOpportunities().filter(item => {
         const matchesCategory =
             selectedCategory === "All" ||
             item.category === selectedCategory;
@@ -344,7 +366,7 @@ function displayOpportunities() {
     });
 
     if (filtered.length === 0) {
-        list.innerHTML = "<p>No opportunities found.</p>";
+        list.innerHTML = "<p>No active opportunities found.</p>";
     }
 }
 
@@ -355,7 +377,7 @@ function displayOpportunities() {
 function displaySaved() {
     const savedList = document.getElementById("saved-list");
 
-    const savedOpportunities = opportunities.filter(item =>
+    const savedOpportunities = getActiveOpportunities().filter(item =>
         savedItems.includes(item.title)
     );
 
@@ -378,18 +400,23 @@ function displaySaved() {
 // ==========================================
 
 function updateStats() {
+    const activeOpportunities = getActiveOpportunities();
+
     document.getElementById("total-count").textContent =
-        String(opportunities.length).padStart(2, "0");
+        String(activeOpportunities.length).padStart(2, "0");
+
+    const activeSaved = activeOpportunities.filter(item =>
+        savedItems.includes(item.title)
+    );
 
     document.getElementById("saved-count").textContent =
-        String(savedItems.length).padStart(2, "0");
+        String(activeSaved.length).padStart(2, "0");
 
     const now = new Date();
 
-    const closingSoon = opportunities.filter(item => {
-        const deadline = new Date(item.deadline);
+    const closingSoon = activeOpportunities.filter(item => {
         const daysLeft =
-            (deadline - now) / (1000 * 60 * 60 * 24);
+            (getDeadline(item) - now) / (1000 * 60 * 60 * 24);
 
         return daysLeft >= 0 && daysLeft <= 7;
     });
@@ -418,12 +445,12 @@ filters.forEach(button => {
 search.addEventListener("input", displayOpportunities);
 
 // ==========================================
-// OUTLOOK PLACEHOLDER
+// OUTLOOK CONNECTION - PENDING APPROVAL
 // ==========================================
 
 function connectOutlook() {
     alert(
-        "Individual Outlook integration is a separate setup and will be added later."
+        "Microsoft Outlook integration is awaiting app registration and university approval."
     );
 }
 
