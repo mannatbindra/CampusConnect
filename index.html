@@ -9,37 +9,27 @@
 </head>
 <body>
 
-<section id="auth-screen">
-    <div class="auth-card">
-        <div class="logo">Campus<span>Connect.</span></div>
-        <p class="auth-tagline">YOUR CAMPUS. YOUR OPPORTUNITIES.</p>
 
-        <h1 id="auth-heading">Welcome back.</h1>
-        <p class="auth-description" id="auth-description">
-            Sign in with your Plaksha email to access your dashboard.
+<section id="auth-screen">
+    
+<section id="auth-screen" class="auth-screen">
+    <div class="auth-content">
+        <h1>CampusConnect<span>.</span></h1>
+
+        <p>
+            Your campus opportunities, all in one place.
         </p>
 
-        <form id="auth-form">
-            <label for="auth-name" id="name-label" hidden>Full name</label>
-            <input id="auth-name" type="text" placeholder="Your full name" autocomplete="name" hidden>
+        <button id="connect-outlook" class="connect-btn">
+            Connect Outlook ↗
+        </button>
 
-            <label for="auth-email">Plaksha email</label>
-            <input id="auth-email" type="email" placeholder="name@plaksha.edu.in" autocomplete="email" required>
-
-            <label for="auth-password">Password</label>
-            <input id="auth-password" type="password" placeholder="At least 8 characters" minlength="8" autocomplete="current-password" required>
-
-            <button id="auth-submit" type="submit">Sign in</button>
-        </form>
-
-        <p id="auth-message" role="status"></p>
-
-        <p class="auth-switch">
-            <span id="auth-switch-text">New to CampusConnect?</span>
-            <button type="button" id="auth-toggle">Create account</button>
+        <p id="auth-message" class="auth-message">
+            Sign in securely using your Plaksha Microsoft account.
         </p>
     </div>
 </section>
+
 <div id="dashboard-shell" hidden></div>
     <header>
         <div class="logo">CampusConnect<span>.</span></div>
