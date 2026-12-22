@@ -49,8 +49,7 @@ if (hour < 12) {
     greeting = "Good afternoon";
 }
 
-document.getElementById("greeting").textContent =
-    `${greeting}, Mannat.`;
+document.getElementById("greeting").textContent = `${greeting}!`;
 
 document.getElementById("today-date").textContent =
     now.toLocaleDateString("en-IN", {
