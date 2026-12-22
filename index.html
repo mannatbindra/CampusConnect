@@ -9,6 +9,38 @@
 </head>
 <body>
 
+<section id="auth-screen">
+    <div class="auth-card">
+        <div class="logo">Campus<span>Connect.</span></div>
+        <p class="auth-tagline">YOUR CAMPUS. YOUR OPPORTUNITIES.</p>
+
+        <h1 id="auth-heading">Welcome back.</h1>
+        <p class="auth-description" id="auth-description">
+            Sign in with your Plaksha email to access your dashboard.
+        </p>
+
+        <form id="auth-form">
+            <label for="auth-name" id="name-label" hidden>Full name</label>
+            <input id="auth-name" type="text" placeholder="Your full name" autocomplete="name" hidden>
+
+            <label for="auth-email">Plaksha email</label>
+            <input id="auth-email" type="email" placeholder="name@plaksha.edu.in" autocomplete="email" required>
+
+            <label for="auth-password">Password</label>
+            <input id="auth-password" type="password" placeholder="At least 8 characters" minlength="8" autocomplete="current-password" required>
+
+            <button id="auth-submit" type="submit">Sign in</button>
+        </form>
+
+        <p id="auth-message" role="status"></p>
+
+        <p class="auth-switch">
+            <span id="auth-switch-text">New to CampusConnect?</span>
+            <button type="button" id="auth-toggle">Create account</button>
+        </p>
+    </div>
+</section>
+<div id="dashboard-shell" hidden></div>
     <header>
         <div class="logo">CampusConnect<span>.</span></div>
 
@@ -157,7 +189,8 @@
         <p>Built for students, by students.</p>
         <span>© 2026 CAMPUSCONNECT</span>
     </footer>
-
-    <script src="script.js"></script>
+</div>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="script.js"></script>
 </body>
 </html>
