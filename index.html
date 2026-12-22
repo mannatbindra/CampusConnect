@@ -1,0 +1,163 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CampusConnect | Your Campus Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header>
+        <div class="logo">CampusConnect<span>.</span></div>
+
+        <nav>
+            <a href="#home">Dashboard</a>
+            <a href="#opportunities">Opportunities</a>
+            <a href="#saved">Saved</a>
+        </nav>
+
+        <div class="user-actions">
+            <span id="last-visit">Welcome!</span>
+            <button class="connect-btn" id="connect-outlook">Connect Outlook ↗</button>
+            <button class="signout-btn" id="signout">Sign out</button>
+        </div>
+    </header>
+
+    <main id="home">
+
+        <!-- HERO -->
+        <section class="welcome">
+            <div class="hero-content">
+                <p class="tagline">YOUR PERSONAL CAMPUS SPACE</p>
+                <h1 id="greeting">Good evening, Mannat.</h1>
+                <p class="welcome-text">
+                    Your campus opportunities, all in one place.
+                    There's always something happening.
+                </p>
+                <a href="#opportunities" class="hero-link">
+                    Explore what's happening <span>↗</span>
+                </a>
+            </div>
+
+            <div class="hero-side">
+                <span class="hero-number">01</span>
+                <span class="hero-note">DISCOVER MORE.<br>DO MORE.</span>
+                <div class="hero-date" id="today-date"></div>
+            </div>
+        </section>
+
+        <!-- STATS STRIP -->
+        <section class="stats">
+            <div class="stat-card highlight">
+                <span class="stat-label">AVAILABLE OPPORTUNITIES</span>
+                <h2 id="total-count">04</h2>
+                <span class="stat-note">Waiting to be explored</span>
+            </div>
+
+            <div class="stat-card">
+                <span class="stat-label">MY SAVED ITEMS</span>
+                <h2 id="saved-count">00</h2>
+                <span class="stat-note">Your personal shortlist</span>
+            </div>
+
+            <div class="stat-card">
+                <span class="stat-label">CLOSING SOON</span>
+                <h2 id="closing-count">00</h2>
+                <span class="stat-note">Deadlines approaching</span>
+            </div>
+        </section>
+
+        <!-- FEATURE PANELS -->
+        <section class="quick-actions">
+
+            <a href="#opportunities" class="action-card explore-action">
+                <div>
+                    <span class="action-label">01 / DISCOVER</span>
+                    <h2>Find something<br>worth showing up for.</h2>
+                    <p>Workshops, competitions, clubs and experiences.</p>
+                    <span class="action-cta">Explore opportunities ↗</span>
+                </div>
+                <div class="action-decoration">✳</div>
+            </a>
+
+            <button class="action-card outlook-action" id="outlook-card">
+                <div>
+                    <span class="action-label">02 / STAY UPDATED</span>
+                    <h2>Your inbox.<br>More opportunities.</h2>
+                    <p>Turn university announcements into discoveries.</p>
+                    <span class="action-cta">Connect Outlook ↗</span>
+                </div>
+                <div class="outlook-decoration">✉</div>
+            </button>
+
+        </section>
+
+        <!-- OPPORTUNITIES -->
+        <section class="opportunities" id="opportunities">
+
+            <div class="section-heading">
+                <div>
+                    <p class="tagline">THE CAMPUS EDIT</p>
+                    <h2>Opportunities<br>worth exploring<span class="green-dot">.</span></h2>
+                    <p class="section-description">
+                        Find your next experience. You never know where it might lead.
+                    </p>
+                </div>
+
+                <div class="search-area">
+                    <span>FIND YOUR NEXT THING</span>
+                    <input type="text" id="search"
+                        placeholder="Search opportunities...">
+                </div>
+            </div>
+
+            <div class="opportunity-intro">
+                <span>CURATED FOR CURIOUS MINDS</span>
+                <span>EXPLORE · PARTICIPATE · GROW</span>
+            </div>
+
+            <div class="filters">
+                <button class="filter active" data-category="All">All opportunities</button>
+                <button class="filter" data-category="Workshop">Workshops</button>
+                <button class="filter" data-category="Competition">Competitions</button>
+                <button class="filter" data-category="Club">Clubs</button>
+            </div>
+
+            <div class="cards" id="opportunity-list"></div>
+
+        </section>
+
+        <!-- SAVED -->
+        <section class="saved-section" id="saved">
+
+            <div class="saved-heading">
+                <div>
+                    <p class="tagline">YOUR PERSONAL COLLECTION</p>
+                    <h2>Things to come back to<span class="green-dot">.</span></h2>
+                    <p class="section-description">
+                        All the opportunities you've decided not to miss.
+                    </p>
+                </div>
+
+                <div class="saved-symbol">♡</div>
+            </div>
+
+            <div id="saved-list" class="saved-list">
+                <p class="empty-message">You haven't saved anything yet.</p>
+            </div>
+
+        </section>
+
+    </main>
+
+    <footer>
+        <div class="footer-logo">CampusConnect<span>.</span></div>
+        <p>Built for students, by students.</p>
+        <span>© 2026 CAMPUSCONNECT</span>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
