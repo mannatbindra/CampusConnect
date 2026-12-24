@@ -1,4 +1,3 @@
-
 /* ==========================================
    CAMPUSCONNECT - SUPABASE CONFIGURATION
 ========================================== */
@@ -118,7 +117,6 @@ function showPasswordRecovery() {
 
     isPasswordRecovery = true;
 
-    // Make sure the dashboard is hidden.
     dashboard.hidden = true;
     authScreen.hidden = false;
 
@@ -226,6 +224,18 @@ const savedList =
 
 
 /* ==========================================
+   DEADLINE REMINDERS
+========================================== */
+
+const deadlineReminders = document.createElement("section");
+deadlineReminders.id = "deadline-reminders";
+deadlineReminders.className = "deadline-reminders";
+deadlineReminders.setAttribute("aria-live", "polite");
+
+savedList.insertAdjacentElement("afterend", deadlineReminders);
+
+
+/* ==========================================
    DATE HELPERS
 ========================================== */
 
@@ -255,6 +265,82 @@ function formatDeadline(item) {
         month: "long",
         year: "numeric"
     });
+}
+
+
+/* ==========================================
+   DISPLAY DEADLINE REMINDERS
+========================================== */
+
+function displayDeadlineReminders() {
+
+    const now = new Date();
+
+    const today = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate()
+    );
+
+    const oneDay = 1000 * 60 * 60 * 24;
+
+    const closingSoon = getActiveOpportunities()
+        .map(item => ({
+            ...item,
+            daysLeft: Math.round(
+                (new Date(item.deadlineDate + "T00:00:00") - today) / oneDay
+            )
+        }))
+        .filter(item => item.daysLeft >= 0 && item.daysLeft <= 7)
+        .sort((a, b) => getDeadline(a) - getDeadline(b));
+
+    deadlineReminders.replaceChildren();
+
+    if (closingSoon.length === 0) {
+
+        deadlineReminders.hidden = true;
+        return;
+
+    }
+
+    deadlineReminders.hidden = false;
+
+    const heading = document.createElement("h3");
+    heading.textContent = "Closing soon";
+
+    deadlineReminders.appendChild(heading);
+
+    const list = document.createElement("ul");
+
+    closingSoon.forEach(item => {
+
+        const listItem = document.createElement("li");
+        const title = document.createElement("strong");
+        const detail = document.createElement("span");
+
+        title.textContent = item.title;
+
+        if (item.daysLeft === 0) {
+
+            detail.textContent = " — Due today";
+
+        } else if (item.daysLeft === 1) {
+
+            detail.textContent = " — 1 day left";
+
+        } else {
+
+            detail.textContent = ` — ${item.daysLeft} days left`;
+
+        }
+
+        listItem.append(title, detail);
+        list.appendChild(listItem);
+
+    });
+
+    deadlineReminders.appendChild(list);
+
 }
 
 
@@ -311,7 +397,9 @@ function saveCurrentItems() {
     if (!key) return;
 
     if (!setStorage(key, savedItems)) {
+
         console.error("Could not update the local favourites backup.");
+
     }
 
 }
@@ -766,6 +854,7 @@ async function showDashboard(user) {
 
     // Render dashboard
 
+    displayDeadlineReminders();
     displayOpportunities();
     displaySaved();
     updateStats();
@@ -1147,12 +1236,22 @@ function updateStats() {
 
     const now = new Date();
 
+    const today = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate()
+    );
+
+    const oneDay = 1000 * 60 * 60 * 24;
+
     const closingSoon =
         activeOpportunities.filter(item => {
 
+            const deadlineDay =
+                new Date(item.deadlineDate + "T00:00:00");
+
             const daysLeft =
-                (getDeadline(item) - now) /
-                (1000 * 60 * 60 * 24);
+                Math.round((deadlineDay - today) / oneDay);
 
             return daysLeft >= 0 && daysLeft <= 7;
 
