@@ -44,7 +44,6 @@ let isPasswordRecovery = false;
 
 /* ==========================================
    FORGOT PASSWORD UI
-   Created dynamically - no HTML edit needed
 ========================================== */
 
 const forgotPasswordButton = document.createElement("button");
@@ -228,11 +227,162 @@ const savedList =
 ========================================== */
 
 const deadlineReminders = document.createElement("section");
+
 deadlineReminders.id = "deadline-reminders";
 deadlineReminders.className = "deadline-reminders";
-deadlineReminders.setAttribute("aria-live", "polite");
 
-savedList.insertAdjacentElement("afterend", deadlineReminders);
+deadlineReminders.setAttribute(
+    "aria-label",
+    "Urgent opportunity deadline alerts"
+);
+
+
+// IMPORTANT:
+// Put reminders at the VERY TOP of the Opportunities section.
+// They appear before the heading, search, filters and opportunity cards.
+
+const opportunitiesSection =
+    document.getElementById("opportunities");
+
+opportunitiesSection.insertAdjacentElement(
+    "afterbegin",
+    deadlineReminders
+);
+
+
+// Reminder styling
+
+const deadlineAlertStyles = document.createElement("style");
+
+deadlineAlertStyles.textContent = `
+
+    #deadline-reminders {
+        display: grid;
+        gap: 12px;
+        margin: 0 0 24px;
+        width: 100%;
+    }
+
+    #deadline-reminders[hidden] {
+        display: none;
+    }
+
+    .deadline-alert {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 17px 20px;
+        border: 1px solid currentColor;
+        border-left-width: 6px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.045);
+        color: #f5f5f5;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .deadline-alert__copy {
+        min-width: 0;
+    }
+
+    .deadline-alert__eyebrow {
+        display: block;
+        margin-bottom: 5px;
+        font-size: 0.74rem;
+        font-weight: 900;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+    }
+
+    .deadline-alert__title {
+        display: block;
+        font-size: 1rem;
+        font-weight: 800;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+    }
+
+    .deadline-alert__date {
+        display: block;
+        margin-top: 4px;
+        font-size: 0.86rem;
+        opacity: 0.9;
+    }
+
+    .deadline-alert__count {
+        flex: 0 0 auto;
+        padding: 9px 13px;
+        border-radius: 999px;
+        font-size: 0.8rem;
+        font-weight: 900;
+        letter-spacing: 0.04em;
+        text-align: center;
+        white-space: nowrap;
+    }
+
+    /* 3 DAYS / 2 DAYS LEFT */
+
+    .deadline-alert--soon {
+        color: #ffd166;
+        border-color: rgba(255, 209, 102, 0.75);
+        background: rgba(255, 184, 54, 0.15);
+    }
+
+    .deadline-alert--soon .deadline-alert__title,
+    .deadline-alert--soon .deadline-alert__date {
+        color: #fff2cf;
+    }
+
+    .deadline-alert--soon .deadline-alert__count {
+        color: #241a05;
+        background: #ffd166;
+    }
+
+    /* 1 DAY LEFT / DUE TODAY */
+
+    .deadline-alert--urgent {
+        color: #ff7185;
+        border-color: rgba(255, 91, 117, 0.9);
+        background: rgba(255, 66, 97, 0.2);
+        box-shadow: 0 0 0 1px rgba(255, 91, 117, 0.18);
+    }
+
+    .deadline-alert--urgent .deadline-alert__title,
+    .deadline-alert--urgent .deadline-alert__date {
+        color: #ffe3e8;
+    }
+
+    .deadline-alert--urgent .deadline-alert__title {
+        font-weight: 950;
+    }
+
+    .deadline-alert--urgent .deadline-alert__eyebrow {
+        font-weight: 950;
+    }
+
+    .deadline-alert--urgent .deadline-alert__count {
+        color: #ffffff;
+        background: #d93655;
+    }
+
+    @media (max-width: 520px) {
+
+        .deadline-alert {
+            align-items: flex-start;
+            padding: 13px;
+        }
+
+        .deadline-alert__count {
+            padding: 7px 9px;
+            font-size: 0.7rem;
+        }
+
+    }
+
+`;
+
+document.head.appendChild(deadlineAlertStyles);
 
 
 /* ==========================================
@@ -255,6 +405,7 @@ function getActiveOpportunities() {
     return opportunities.filter(item =>
         getDeadline(item) >= now
     );
+
 }
 
 
@@ -265,6 +416,7 @@ function formatDeadline(item) {
         month: "long",
         year: "numeric"
     });
+
 }
 
 
@@ -284,62 +436,119 @@ function displayDeadlineReminders() {
 
     const oneDay = 1000 * 60 * 60 * 24;
 
-    const closingSoon = getActiveOpportunities()
+
+    // Find opportunities with 3 days or fewer remaining.
+
+    const urgentOpportunities = getActiveOpportunities()
+
         .map(item => ({
+
             ...item,
+
             daysLeft: Math.round(
-                (new Date(item.deadlineDate + "T00:00:00") - today) / oneDay
+                (
+                    new Date(item.deadlineDate + "T00:00:00") -
+                    today
+                ) / oneDay
             )
+
         }))
-        .filter(item => item.daysLeft >= 0 && item.daysLeft <= 7)
-        .sort((a, b) => getDeadline(a) - getDeadline(b));
+
+        .filter(item =>
+            item.daysLeft >= 0 && item.daysLeft <= 3
+        )
+
+        .sort((a, b) =>
+            getDeadline(a) - getDeadline(b)
+        );
+
 
     deadlineReminders.replaceChildren();
 
-    if (closingSoon.length === 0) {
+
+    if (urgentOpportunities.length === 0) {
 
         deadlineReminders.hidden = true;
         return;
 
     }
 
+
     deadlineReminders.hidden = false;
 
-    const heading = document.createElement("h3");
-    heading.textContent = "Closing soon";
 
-    deadlineReminders.appendChild(heading);
+    urgentOpportunities.forEach(item => {
 
-    const list = document.createElement("ul");
+        const urgent = item.daysLeft <= 1;
 
-    closingSoon.forEach(item => {
+        const alert = document.createElement("article");
 
-        const listItem = document.createElement("li");
+        alert.className = urgent
+            ? "deadline-alert deadline-alert--urgent"
+            : "deadline-alert deadline-alert--soon";
+
+        alert.setAttribute(
+            "role",
+            urgent ? "alert" : "status"
+        );
+
+
+        const copy = document.createElement("div");
+
+        copy.className = "deadline-alert__copy";
+
+
+        const eyebrow = document.createElement("span");
+
+        eyebrow.className = "deadline-alert__eyebrow";
+
+        eyebrow.textContent = urgent
+            ? "Urgent deadline"
+            : "Deadline approaching";
+
+
         const title = document.createElement("strong");
-        const detail = document.createElement("span");
 
+        title.className = "deadline-alert__title";
         title.textContent = item.title;
+
+
+        const date = document.createElement("span");
+
+        date.className = "deadline-alert__date";
+
+        date.textContent =
+            "Apply by " + formatDeadline(item);
+
+
+        const count = document.createElement("span");
+
+        count.className = "deadline-alert__count";
+
 
         if (item.daysLeft === 0) {
 
-            detail.textContent = " — Due today";
+            count.textContent = "DUE TODAY";
 
         } else if (item.daysLeft === 1) {
 
-            detail.textContent = " — 1 day left";
+            count.textContent = "1 DAY LEFT";
 
         } else {
 
-            detail.textContent = ` — ${item.daysLeft} days left`;
+            count.textContent =
+                `${item.daysLeft} DAYS LEFT`;
 
         }
 
-        listItem.append(title, detail);
-        list.appendChild(listItem);
+
+        copy.append(eyebrow, title, date);
+
+        alert.append(copy, count);
+
+        deadlineReminders.appendChild(alert);
 
     });
-
-    deadlineReminders.appendChild(list);
 
 }
 
@@ -358,10 +567,15 @@ function getStorage(key, fallback) {
 
     } catch (error) {
 
-        console.error("Could not read saved browser data:", error);
+        console.error(
+            "Could not read saved browser data:",
+            error
+        );
+
         return fallback;
 
     }
+
 }
 
 
@@ -369,15 +583,24 @@ function setStorage(key, value) {
 
     try {
 
-        localStorage.setItem(key, JSON.stringify(value));
+        localStorage.setItem(
+            key,
+            JSON.stringify(value)
+        );
+
         return true;
 
     } catch (error) {
 
-        console.error("Could not save browser data:", error);
+        console.error(
+            "Could not save browser data:",
+            error
+        );
+
         return false;
 
     }
+
 }
 
 
@@ -398,7 +621,9 @@ function saveCurrentItems() {
 
     if (!setStorage(key, savedItems)) {
 
-        console.error("Could not update the local favourites backup.");
+        console.error(
+            "Could not update the local favourites backup."
+        );
 
     }
 
@@ -415,12 +640,17 @@ function saveCurrentItems() {
 async function loadSavedItemsFromCloud(user) {
 
     const storageKey = `campusSaved_${user.id}`;
-    const migrationKey = `campusSavedMigrated_${user.id}`;
+
+    const migrationKey =
+        `campusSavedMigrated_${user.id}`;
+
 
     const localItems = getStorage(storageKey, []);
 
     const validLocalItems = Array.isArray(localItems)
-        ? [...new Set(localItems.filter(id => typeof id === "string"))]
+        ? [...new Set(
+            localItems.filter(id => typeof id === "string")
+        )]
         : [];
 
 
@@ -429,23 +659,32 @@ async function loadSavedItemsFromCloud(user) {
     const alreadyMigrated =
         localStorage.getItem(migrationKey) === "true";
 
+
     if (!alreadyMigrated && validLocalItems.length > 0) {
 
         const rows = validLocalItems.map(id => ({
+
             user_id: user.id,
             opportunity_id: id
+
         }));
+
 
         const { error: migrationError } =
             await supabaseClient
                 .from("saved_opportunities")
                 .upsert(rows, {
+
                     onConflict: "user_id,opportunity_id",
                     ignoreDuplicates: true
+
                 });
 
+
         if (migrationError) {
+
             throw migrationError;
+
         }
 
     }
@@ -459,16 +698,21 @@ async function loadSavedItemsFromCloud(user) {
             .select("opportunity_id")
             .eq("user_id", user.id);
 
+
     if (error) {
+
         throw error;
+
     }
 
 
     savedItems = data.map(row => row.opportunity_id);
 
+
     // Keep a local backup, but use cloud data as the source of truth.
 
     setStorage(storageKey, savedItems);
+
 
     // Mark migration complete only after successful cloud loading.
 
@@ -488,30 +732,37 @@ authToggle.addEventListener("click", () => {
     authName.hidden = !isSignup;
     nameLabel.hidden = !isSignup;
 
+
     authHeading.textContent = isSignup
         ? "Create your account."
         : "Welcome back.";
+
 
     authDescription.textContent = isSignup
         ? "Join CampusConnect with your Plaksha email."
         : "Sign in with your Plaksha email to access your dashboard.";
 
+
     authSubmit.textContent = isSignup
         ? "Create account"
         : "Sign in";
+
 
     authSwitchText.textContent = isSignup
         ? "Already have an account?"
         : "New to CampusConnect?";
 
+
     authToggle.textContent = isSignup
         ? "Sign in"
         : "Create account";
+
 
     authPassword.setAttribute(
         "autocomplete",
         isSignup ? "new-password" : "current-password"
     );
+
 
     forgotPasswordButton.hidden = isSignup;
 
@@ -528,7 +779,9 @@ authToggle.addEventListener("click", () => {
 
 forgotPasswordButton.addEventListener("click", async () => {
 
-    const email = authEmail.value.trim().toLowerCase();
+    const email =
+        authEmail.value.trim().toLowerCase();
+
 
     if (!/^[^@\s]+@plaksha\.edu\.in$/.test(email)) {
 
@@ -536,32 +789,43 @@ forgotPasswordButton.addEventListener("click", async () => {
             "Enter your Plaksha email address first.";
 
         authEmail.focus();
+
         return;
 
     }
 
+
     forgotPasswordButton.disabled = true;
 
-    authMessage.textContent = "Sending password reset email...";
+    authMessage.textContent =
+        "Sending password reset email...";
+
 
     try {
 
         const { error } =
-            await supabaseClient.auth.resetPasswordForEmail(email, {
-                redirectTo:
-                    window.location.origin +
-                    window.location.pathname
-            });
+            await supabaseClient.auth.resetPasswordForEmail(
+                email,
+                {
+                    redirectTo:
+                        window.location.origin +
+                        window.location.pathname
+                }
+            );
+
 
         if (error) throw error;
+
 
         authMessage.textContent =
             "If an account exists for this email, a password reset link has been sent. Please check your inbox.";
 
+
     } catch (error) {
 
         authMessage.textContent =
-            error.message || "Could not send the reset email.";
+            error.message ||
+            "Could not send the reset email.";
 
     } finally {
 
@@ -580,8 +844,11 @@ resetForm.addEventListener("submit", async (event) => {
 
     event.preventDefault();
 
+
     const newPassword = newPasswordInput.value;
+
     const confirmPassword = confirmPasswordInput.value;
+
 
     if (newPassword.length < 8) {
 
@@ -592,6 +859,7 @@ resetForm.addEventListener("submit", async (event) => {
 
     }
 
+
     if (newPassword !== confirmPassword) {
 
         resetMessage.textContent =
@@ -601,32 +869,44 @@ resetForm.addEventListener("submit", async (event) => {
 
     }
 
+
     resetSubmit.disabled = true;
-    resetMessage.textContent = "Updating your password...";
+
+    resetMessage.textContent =
+        "Updating your password...";
+
 
     try {
 
         const { error } =
             await supabaseClient.auth.updateUser({
+
                 password: newPassword
+
             });
+
 
         if (error) throw error;
 
+
         resetMessage.textContent =
             "Password updated successfully. Please sign in with your new password.";
+
 
         await supabaseClient.auth.signOut();
 
         showLoginScreen();
 
+
         authMessage.textContent =
             "Your password has been updated. You can now sign in.";
+
 
     } catch (error) {
 
         resetMessage.textContent =
-            error.message || "Could not update your password.";
+            error.message ||
+            "Could not update your password.";
 
     } finally {
 
@@ -645,9 +925,14 @@ authForm.addEventListener("submit", async (event) => {
 
     event.preventDefault();
 
-    const email = authEmail.value.trim().toLowerCase();
+
+    const email =
+        authEmail.value.trim().toLowerCase();
+
     const password = authPassword.value;
+
     const name = authName.value.trim();
+
 
     if (!/^[^@\s]+@plaksha\.edu\.in$/.test(email)) {
 
@@ -658,6 +943,7 @@ authForm.addEventListener("submit", async (event) => {
 
     }
 
+
     if (password.length < 8) {
 
         authMessage.textContent =
@@ -666,6 +952,7 @@ authForm.addEventListener("submit", async (event) => {
         return;
 
     }
+
 
     if (isSignup && !name) {
 
@@ -676,8 +963,11 @@ authForm.addEventListener("submit", async (event) => {
 
     }
 
+
     authSubmit.disabled = true;
+
     authMessage.textContent = "Please wait...";
+
 
     try {
 
@@ -687,9 +977,11 @@ authForm.addEventListener("submit", async (event) => {
                 await supabaseClient.auth.signUp({
 
                     email: email,
+
                     password: password,
 
                     options: {
+
                         data: {
                             full_name: name
                         },
@@ -697,11 +989,14 @@ authForm.addEventListener("submit", async (event) => {
                         emailRedirectTo:
                             window.location.origin +
                             window.location.pathname
+
                     }
 
                 });
 
+
             if (error) throw error;
+
 
             if (data.session) {
 
@@ -721,9 +1016,12 @@ authForm.addEventListener("submit", async (event) => {
 
             const { error } =
                 await supabaseClient.auth.signInWithPassword({
+
                     email: email,
                     password: password
+
                 });
+
 
             if (error) throw error;
 
@@ -734,7 +1032,8 @@ authForm.addEventListener("submit", async (event) => {
     } catch (error) {
 
         authMessage.textContent =
-            error.message || "Something went wrong. Please try again.";
+            error.message ||
+            "Something went wrong. Please try again.";
 
     } finally {
 
@@ -755,30 +1054,50 @@ async function showDashboard(user) {
 
     if (isPasswordRecovery) return;
 
-    if (dashboardUserId === user.id && !dashboard.hidden) {
+
+    if (
+        dashboardUserId === user.id &&
+        !dashboard.hidden
+    ) {
+
         return;
+
     }
 
+
     currentUser = user;
+
     dashboardUserId = user.id;
 
+
     authScreen.hidden = true;
+
     dashboard.hidden = false;
+
 
     const name =
         user.user_metadata?.full_name ||
         user.email.split("@")[0];
 
+
     const now = new Date();
+
     const hour = now.getHours();
+
 
     let greeting = "Good evening";
 
+
     if (hour < 12) {
+
         greeting = "Good morning";
+
     } else if (hour < 17) {
+
         greeting = "Good afternoon";
+
     }
+
 
     document.getElementById("greeting").textContent =
         `${greeting}, ${name}!`;
@@ -788,10 +1107,12 @@ async function showDashboard(user) {
 
     document.getElementById("today-date").textContent =
         now.toLocaleDateString("en-IN", {
+
             weekday: "long",
             day: "numeric",
             month: "long",
             year: "numeric"
+
         });
 
 
@@ -802,18 +1123,22 @@ async function showDashboard(user) {
     const previousVisit =
         localStorage.getItem(visitKey);
 
+
     const lastVisitElement =
         document.getElementById("last-visit");
+
 
     if (previousVisit) {
 
         lastVisitElement.textContent =
             "Last visit: " +
             new Date(previousVisit).toLocaleString("en-IN", {
+
                 day: "numeric",
                 month: "short",
                 hour: "numeric",
                 minute: "2-digit"
+
             });
 
     } else {
@@ -822,7 +1147,11 @@ async function showDashboard(user) {
 
     }
 
-    localStorage.setItem(visitKey, now.toISOString());
+
+    localStorage.setItem(
+        visitKey,
+        now.toISOString()
+    );
 
 
     // Load favourites from Supabase.
@@ -833,10 +1162,15 @@ async function showDashboard(user) {
 
     } catch (error) {
 
-        console.error("Cloud favourites could not be loaded:", error);
+        console.error(
+            "Cloud favourites could not be loaded:",
+            error
+        );
+
 
         authMessage.textContent =
             "Your dashboard opened, but saved opportunities could not sync. Please check your connection and refresh.";
+
 
         // Fall back to this browser's local backup.
 
@@ -845,6 +1179,7 @@ async function showDashboard(user) {
             []
         );
 
+
         savedItems = Array.isArray(storedItems)
             ? storedItems.filter(id => typeof id === "string")
             : [];
@@ -852,11 +1187,14 @@ async function showDashboard(user) {
     }
 
 
-    // Render dashboard
+    // Render dashboard.
 
     displayDeadlineReminders();
+
     displayOpportunities();
+
     displaySaved();
+
     updateStats();
 
 }
@@ -871,12 +1209,15 @@ async function initialiseAuth() {
     const { data, error } =
         await supabaseClient.auth.getSession();
 
+
     if (error) {
 
         authMessage.textContent = error.message;
+
         return;
 
     }
+
 
     if (data.session) {
 
@@ -885,6 +1226,7 @@ async function initialiseAuth() {
     } else {
 
         dashboard.hidden = true;
+
         authScreen.hidden = false;
 
     }
@@ -901,30 +1243,43 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
     if (event === "PASSWORD_RECOVERY") {
 
         showPasswordRecovery();
+
         return;
 
     }
 
+
     if (event === "SIGNED_IN" && session) {
 
         if (!isPasswordRecovery) {
+
             showDashboard(session.user);
+
         }
 
     }
 
+
     if (event === "SIGNED_OUT") {
 
         currentUser = null;
+
         dashboardUserId = null;
+
         savedItems = [];
 
+
         dashboard.hidden = true;
+
         authScreen.hidden = false;
 
+
         if (!isPasswordRecovery) {
+
             authForm.reset();
+
             authMessage.textContent = "";
+
         }
 
     }
@@ -942,34 +1297,50 @@ function createOpportunityCard(item) {
 
     card.className = "card";
 
+
     const category = document.createElement("span");
+
     category.className = "category";
+
     category.textContent = item.category;
 
+
     const title = document.createElement("h3");
+
     title.textContent = item.title;
 
+
     const description = document.createElement("p");
+
     description.textContent = item.description;
 
+
     const deadline = document.createElement("p");
+
     deadline.className = "deadline";
+
     deadline.textContent =
         "Deadline: " + formatDeadline(item);
 
+
     const saveButton = document.createElement("button");
+
     saveButton.className = "save-btn";
 
+
     const isSaved = savedItems.includes(item.id);
+
 
     saveButton.textContent = isSaved
         ? "✓ Saved"
         : "☆ Save opportunity";
 
+
     saveButton.setAttribute(
         "aria-pressed",
         String(isSaved)
     );
+
 
     saveButton.addEventListener("click", () => {
 
@@ -977,11 +1348,17 @@ function createOpportunityCard(item) {
 
     });
 
+
     card.appendChild(category);
+
     card.appendChild(title);
+
     card.appendChild(description);
+
     card.appendChild(deadline);
+
     card.appendChild(saveButton);
+
 
     return card;
 
@@ -996,20 +1373,30 @@ function displayOpportunities() {
 
     if (!currentUser) return;
 
+
+    // Refresh reminders whenever opportunities are rendered.
+
+    displayDeadlineReminders();
+
+
     const searchText =
         search.value.trim().toLowerCase();
 
+
     const filtered =
         getActiveOpportunities().filter(item => {
+
 
             const matchesCategory =
                 selectedCategory === "All" ||
                 item.category === selectedCategory;
 
+
             const matchesSearch =
                 item.title.toLowerCase().includes(searchText) ||
                 item.description.toLowerCase().includes(searchText) ||
                 item.category.toLowerCase().includes(searchText);
+
 
             return matchesCategory && matchesSearch;
 
@@ -1017,6 +1404,7 @@ function displayOpportunities() {
 
 
     opportunityList.replaceChildren();
+
 
     if (filtered.length === 0) {
 
@@ -1053,13 +1441,18 @@ async function toggleSaved(id, button) {
 
     if (!currentUser) return;
 
+
     const wasSaved = savedItems.includes(id);
+
 
     // Prevent repeated clicks while the cloud request is running.
 
     if (button) {
+
         button.disabled = true;
+
     }
+
 
     // Update the screen immediately.
 
@@ -1075,9 +1468,13 @@ async function toggleSaved(id, button) {
 
     }
 
+
     displayOpportunities();
+
     displaySaved();
+
     updateStats();
+
 
     try {
 
@@ -1090,6 +1487,7 @@ async function toggleSaved(id, button) {
                     .eq("user_id", currentUser.id)
                     .eq("opportunity_id", id);
 
+
             if (error) throw error;
 
         } else {
@@ -1098,25 +1496,34 @@ async function toggleSaved(id, button) {
                 await supabaseClient
                     .from("saved_opportunities")
                     .upsert(
+
                         {
                             user_id: currentUser.id,
                             opportunity_id: id
                         },
+
                         {
                             onConflict: "user_id,opportunity_id",
                             ignoreDuplicates: true
                         }
+
                     );
+
 
             if (error) throw error;
 
         }
 
+
         saveCurrentItems();
 
     } catch (error) {
 
-        console.error("Could not update cloud favourites:", error);
+        console.error(
+            "Could not update cloud favourites:",
+            error
+        );
+
 
         // Restore the previous state if the cloud update failed.
 
@@ -1132,9 +1539,13 @@ async function toggleSaved(id, button) {
 
         }
 
+
         displayOpportunities();
+
         displaySaved();
+
         updateStats();
+
 
         alert(
             "Your saved opportunities could not be updated. Please check your internet connection and try again."
@@ -1153,10 +1564,12 @@ function displaySaved() {
 
     if (!currentUser) return;
 
+
     const savedOpportunities =
         getActiveOpportunities().filter(item =>
             savedItems.includes(item.id)
         );
+
 
     savedList.replaceChildren();
 
@@ -1180,28 +1593,41 @@ function displaySaved() {
     savedOpportunities.forEach(item => {
 
         const savedItem = document.createElement("div");
+
         savedItem.className = "saved-item";
 
+
         const title = document.createElement("strong");
+
         title.textContent = item.title;
+
 
         const details = document.createElement("p");
 
         details.textContent =
             `${item.category} · Deadline: ${formatDeadline(item)}`;
 
+
         const removeButton = document.createElement("button");
 
         removeButton.className = "save-btn";
+
         removeButton.textContent = "Remove from saved";
 
+
         removeButton.addEventListener("click", () => {
+
             toggleSaved(item.id, removeButton);
+
         });
 
+
         savedItem.appendChild(title);
+
         savedItem.appendChild(details);
+
         savedItem.appendChild(removeButton);
+
 
         savedList.appendChild(savedItem);
 
@@ -1218,8 +1644,10 @@ function updateStats() {
 
     if (!currentUser) return;
 
+
     const activeOpportunities =
         getActiveOpportunities();
+
 
     document.getElementById("total-count").textContent =
         String(activeOpportunities.length).padStart(2, "0");
@@ -1229,6 +1657,7 @@ function updateStats() {
         activeOpportunities.filter(item =>
             savedItems.includes(item.id)
         );
+
 
     document.getElementById("saved-count").textContent =
         String(activeSaved.length).padStart(2, "0");
@@ -1244,18 +1673,24 @@ function updateStats() {
 
     const oneDay = 1000 * 60 * 60 * 24;
 
+
     const closingSoon =
         activeOpportunities.filter(item => {
 
             const deadlineDay =
                 new Date(item.deadlineDate + "T00:00:00");
 
+
             const daysLeft =
-                Math.round((deadlineDay - today) / oneDay);
+                Math.round(
+                    (deadlineDay - today) / oneDay
+                );
+
 
             return daysLeft >= 0 && daysLeft <= 7;
 
         });
+
 
     document.getElementById("closing-count").textContent =
         String(closingSoon.length).padStart(2, "0");
@@ -1272,13 +1707,18 @@ filters.forEach(button => {
     button.addEventListener("click", () => {
 
         filters.forEach(filter => {
+
             filter.classList.remove("active");
+
         });
+
 
         button.classList.add("active");
 
+
         selectedCategory =
             button.dataset.category;
+
 
         displayOpportunities();
 
@@ -1330,10 +1770,12 @@ signoutButton.addEventListener("click", async () => {
 
     signoutButton.disabled = true;
 
+
     try {
 
         const { error } =
             await supabaseClient.auth.signOut();
+
 
         if (error) throw error;
 
