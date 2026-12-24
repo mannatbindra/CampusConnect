@@ -118,8 +118,13 @@ function showPasswordRecovery() {
 
     isPasswordRecovery = true;
 
+    // Make sure the dashboard is hidden.
+    dashboard.hidden = true;
+    authScreen.hidden = false;
+
     authHeading.textContent = "Choose a new password.";
-    authDescription.textContent = "Create a new password for your CampusConnect account.";
+    authDescription.textContent =
+        "Create a new password for your CampusConnect account.";
 
     authForm.hidden = true;
     forgotPasswordButton.hidden = true;
@@ -129,6 +134,7 @@ function showPasswordRecovery() {
     authSwitchText.hidden = true;
 
     authMessage.textContent = "";
+    resetMessage.textContent = "";
 }
 
 
