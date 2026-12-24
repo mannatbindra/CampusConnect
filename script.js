@@ -61,6 +61,7 @@ forgotPasswordButton.style.cssText = `
     cursor: pointer;
     text-decoration: underline;
     font: inherit;
+    color: #ffffff;
 `;
 
 authForm.insertAdjacentElement("afterend", forgotPasswordButton);
